@@ -1,4 +1,6 @@
-﻿using ART122.Data;
+﻿using ART122.Components.Pages;
+using ART122.Data;
+using iText.Commons.Actions.Contexts;
 using Microsoft.EntityFrameworkCore;
 
 namespace ART122.Services;
@@ -30,6 +32,11 @@ public interface IDeclarationService
                        DateTime datePaiement);
     Task PayVersementAsync(int versementId, string numeroQuittance, DateTime datePaiement);
     Task<List<Declaration>> GetPendingAnnex6Async();
+
+
+    Task<List<Annex6DetailleDto>> GetPendingAnnex6DetailleAsync();
+    Task<List<Annex6DetailleDto>> GetAnnex6DetailleByBatchAsync(int batchNumber);
+
     Task MarkAsSentToAnnex6Async(List<int> ids);
 
     Task ApplyDGDecisionAsync(
@@ -40,6 +47,8 @@ public interface IDeclarationService
     string? note,
     decimal alghaPA,      // amount of PA to cancel (0 if refused)
     decimal alghaPR);     // amount of PR to cancel (0 if refused)
+
+   // Task<List<string>> GetPendingAnnex6DetailleAsync();
 
 
 }
@@ -264,4 +273,98 @@ public class DeclarationService : IDeclarationService
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task<List<Annex6DetailleDto>> GetPendingAnnex6DetailleAsync()
+    {
+        var appSettings = await _db.AppSettings.FirstOrDefaultAsync();
+        string defaultMoslaha = appSettings?.Moslaha ?? string.Empty;
+
+        // 1. Fetch data from SQLite database without SelectMany
+        var declarations = await _db.Declarations
+            .Include(d => d.RedevableInfo)
+                .ThenInclude(r => r.Impots)
+                    .ThenInclude(i => i.NatureImpot)
+            .Where(d => d.Annex6SentAt == null)
+            .ToListAsync();
+
+        // 2. Flatten in memory (LINQ to Objects avoids SQL APPLY)
+        return declarations
+            .SelectMany(d => d.RedevableInfo?.Impots.Select(impot => new Annex6DetailleDto
+            {
+                DeclarationId = d.Id,
+                FullName = d.RedevableInfo?.FullName ?? string.Empty,
+                Activite = d.RedevableInfo?.Activite ?? string.Empty,
+                Adresse = d.RedevableInfo?.Adresse ?? string.Empty,
+                Moslaha = defaultMoslaha,
+                DeclarationNumber = d.Number,
+                DeclarationDate = d.Date,
+                MontantTotalDettes = d.MontantTotal,
+                YearImpot = impot.YearImpot,
+                RoleNumber = impot.RoleNumber,
+                NatureImpot = impot.NatureImpot?.Name ?? string.Empty,
+                Droit = impot.Droit,
+                PA = impot.PA,
+                PR = impot.PR
+            }) ?? Enumerable.Empty<Annex6DetailleDto>())
+            .ToList();
+    }
+
+    public async Task<List<Annex6DetailleDto>> GetAnnex6DetailleByBatchAsync(int batchNumber)
+    {
+        var appSettings = await _db.AppSettings.FirstOrDefaultAsync();
+        string defaultMoslaha = appSettings?.Moslaha ?? string.Empty;
+
+        // 1. Fetch data from SQLite database without SelectMany
+        var declarations = await _db.Declarations
+            .Include(d => d.RedevableInfo)
+                .ThenInclude(r => r.Impots)
+                    .ThenInclude(i => i.NatureImpot)
+            .Where(d => d.Annex6BatchNumber == batchNumber)
+            .ToListAsync();
+
+        // 2. Flatten in memory (LINQ to Objects avoids SQL APPLY)
+        return declarations
+            .SelectMany(d => d.RedevableInfo?.Impots.Select(impot => new Annex6DetailleDto
+            {
+                DeclarationId = d.Id,
+                FullName = d.RedevableInfo?.FullName ?? string.Empty,
+                Activite = d.RedevableInfo?.Activite ?? string.Empty,
+                Adresse = d.RedevableInfo?.Adresse ?? string.Empty,
+                Moslaha = defaultMoslaha,
+                DeclarationNumber = d.Number,
+                DeclarationDate = d.Date,
+                MontantTotalDettes = d.MontantTotal,
+                YearImpot = impot.YearImpot,
+                RoleNumber = impot.RoleNumber,
+                NatureImpot = impot.NatureImpot?.Name ?? string.Empty,
+                Droit = impot.Droit,
+                PA = impot.PA,
+                PR = impot.PR
+            }) ?? Enumerable.Empty<Annex6DetailleDto>())
+            .ToList();
+    }
 }
+
+ 
+public class Annex6DetailleDto
+{
+    public int DeclarationId { get; set; }
+    public string FullName { get; set; } = string.Empty;       // الإسم و اللقب
+    public string Activite { get; set; } = string.Empty;       // النشاط
+    public string Adresse { get; set; } = string.Empty;        // العنوان
+    public string Moslaha { get; set; } = string.Empty;        // المصلحة
+    public int DeclarationNumber { get; set; }                 // رقم التصريح
+    public DateTime DeclarationDate { get; set; }             // تاريخ التصريح
+    public decimal MontantTotalDettes { get; set; }            // المبلغ الإجمالي للديون
+    public int YearImpot { get; set; }                         // السنة
+    public string RoleNumber { get; set; } = string.Empty;     // رقم الجدول
+    public string NatureImpot { get; set; } = string.Empty;     // نوع الضريبة
+    public decimal Droit { get; set; }                         // الحقوق البسيطة
+    public decimal PA { get; set; }                            // عقوبات الوعاء
+    public decimal PR { get; set; }                            // عقوبات التحصيل
+
+    // Propriétés calculées
+    public decimal Droit30 => Math.Round(Droit * 0.30m);    // 30% من الحقوق البسيطة
+    public decimal TotalPenalites => PA + PR;                  // مجموع عقوبات التأخير
+}
+

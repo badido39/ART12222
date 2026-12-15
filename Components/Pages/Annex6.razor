@@ -10,24 +10,22 @@
     <div class="d-flex gap-2">
         @if (pending?.Any() == true)
         {
-            <button class="btn btn-success btn-sm" @onclick="ConfirmSend"
-                    disabled="@sending">
+            <button class="btn btn-success btn-sm" @onclick="ConfirmSend" disabled="@sending">
                 @if (sending)
                 {
                     <span class="spinner-border spinner-border-sm me-1"></span>
                 }
                 ✅ تسجيل الإرسال إلى المديرية
             </button>
-            <button class="btn btn-success btn-sm" @onclick="ExportExcel"
-                    disabled="@exportingExcel">
+            <button class="btn btn-success btn-sm" @onclick="ExportExcel" disabled="@exportingExcel">
                 @if (exportingExcel)
                 {
                     <span class="spinner-border spinner-border-sm me-1"></span>
                 }
-                📊 تصدير Excel
+                📊 تصدير Excel (إجمالي)
             </button>
-            <button class="btn btn-primary btn-sm" @onclick="ExportPdf"
-                    disabled="@exporting">
+            
+            <button class="btn btn-primary btn-sm" @onclick="ExportPdf" disabled="@exporting">
                 @if (exporting)
                 {
                     <span class="spinner-border spinner-border-sm me-1"></span>
@@ -47,8 +45,7 @@
 }
 
 @* ══ PRINTABLE CONTENT ══════════════════════════════════════════════════ *@
-<div id="annex6-content" dir="rtl"
-     style="background:white;padding:20px;font-family:'Arial',sans-serif;">
+<div id="annex6-content" dir="rtl" style="background:white;padding:20px;font-family:'Arial',sans-serif;">
     <div style="text-align:left;margin-top:10px;font-size:.7rem;color:#666;">
         الملحق 06
     </div>
@@ -64,8 +61,7 @@
         <div>قباضة الضرائب لـ: @org.Qabada</div>
     </div>
 
-    <div style="text-align:center;font-weight:bold;border:2px solid black;
-                padding:8px;margin-bottom:16px;">
+    <div style="text-align:center;font-weight:bold;border:2px solid black;padding:8px;margin-bottom:16px;">
         الجدول الإسمي الجماعي للتصريحات بالاكتتاب<br />
         في إجراء تطهير الديون الجبائية<br />
         <span style="font-size:.85rem;">(المادة 122 من قانون المالية لسنة 2026)</span>
@@ -104,7 +100,7 @@
                     var reduction = Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero);
                     <tr style="border-bottom:1px solid #ccc;">
                         <td style="@td;">@d.Number</td>
-                        <td style="@td;text-align:right;">@d.RedevableInfo.FullName</td>
+                        <td style="@td;text-align:right;">@d.RedevableInfo?.FullName</td>
                         <td style="@td;">@Fmt(d.MontantTotal)</td>
                         <td style="@td;">@Fmt(d.MontantRestant)</td>
                         <td style="@td;">@Fmt(d.PA)</td>
@@ -122,32 +118,28 @@
                     <td style="@td;">@Fmt(pending.Sum(d => d.PA))</td>
                     <td style="@td;">@Fmt(pending.Sum(d => d.PR))</td>
                     <td style="@td;">
-                        @Fmt(pending.Sum(d =>
-                        Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero)))
-                </td>
-                <td colspan="3" style="@td;"></td>
-            </tr>
-        </tbody>
-    </table>
+                        @Fmt(pending.Sum(d => Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero)))
+                    </td>
+                    <td colspan="3" style="@td;"></td>
+                </tr>
+            </tbody>
+        </table>
 
-    <div style="font-size:.72rem;margin-top:8px;">
-        (*) رقم الترتيب الواجب تسجيله في التصريح بالاكتتاب<br />
-        (**) طريقة تسوية الدين: كليا (ك) أو على أقساط (ق)
-    </div>
-
-    <div style="display:flex;justify-content:space-between;margin-top:30px;font-size:.82rem;">
-        <div>
-            حررت بـ: @org.Qabada &nbsp;&nbsp;
-            في: @DateTime.Today.ToString("yyyy/MM/dd")
+        <div style="font-size:.72rem;margin-top:8px;">
+            (*) رقم الترتيب الواجب تسجيله في التصريح بالاكتتاب<br />
+            (**) طريقة تسوية الدين: كليا (ك) أو على أقساط (ق)
         </div>
-        <div style="text-align:center;">
-            قابض الضرائب:<br /><br /><br />
-            
-        </div>
-    </div>
 
-    
-        }
+        <div style="display:flex;justify-content:space-between;margin-top:30px;font-size:.82rem;">
+            <div>
+                حررت بـ: @org.Qabada &nbsp;&nbsp;
+                في: @DateTime.Today.ToString("yyyy/MM/dd")
+            </div>
+            <div style="text-align:center;">
+                قابض الضرائب:<br /><br /><br />
+            </div>
+        </div>
+    }
 </div>
 
 @* ══ SENT HISTORY (screen only) ═════════════════════════════════════════ *@
@@ -162,7 +154,6 @@
         @foreach (var grp in sentGroups)
         {
             var batchId = $"annex6-history-{batchIndex}";
-            var batchDate = grp.Key;
             var batchList = grp.OrderBy(d => d.Number).ToList();
             var filename = $"annex6_art122_dafaa_{grp.Key}";
             var capturedId = batchId;
@@ -171,19 +162,19 @@
             var capturedPdfName = filename + ".pdf";
 
             <div class="card mb-2 shadow-sm">
-                <div class="card-header bg-secondary text-white d-flex
-                                    justify-content-between align-items-center py-1">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center py-1">
                     <span>
                         📤 إرسال رقم: <strong>@grp.Key</strong>
                         — بتاريخ: @grp.First().Annex6SentAt!.Value.ToString("yyyy/MM/dd")
                     </span>
                     <div class="d-flex gap-2">
-                        <button class="btn btn-sm btn-success"
-                                @onclick="() => ExportHistoryExcel(capturedBatch, capturedName)">
-                            📊 Excel
+                        <button class="btn btn-sm btn-success" @onclick="() => ExportHistoryExcel(capturedBatch, capturedName)">
+                            📊 Excel (إجمالي)
                         </button>
-                        <button class="btn btn-sm btn-light"
-                                @onclick="() => ExportHistoryPdf(capturedId, capturedPdfName)">
+                        <button class="btn btn-sm btn-success" @onclick="() => ExportHistoryExcelDetailed(grp.Key)">
+                            📊 Excel (تفصيلي)
+                        </button>
+                        <button class="btn btn-sm btn-light" @onclick="() => ExportHistoryPdf(capturedId, capturedPdfName)">
                             🖨️ إعادة طباعة
                         </button>
                     </div>
@@ -205,7 +196,7 @@
                             {
                                 <tr>
                                     <td>@d.Number</td>
-                                    <td>@d.RedevableInfo.FullName</td>
+                                    <td>@d.RedevableInfo?.FullName</td>
                                     <td class="text-end">@Fmt(d.MontantTotal)</td>
                                     <td class="text-end">@Fmt(d.MontantRestant)</td>
                                     <td>
@@ -226,11 +217,7 @@
             </div>
 
             @* ── Hidden printable version for this batch ── *@
-            <div id="@batchId" dir="rtl"
-                 style="position:fixed;left:-9999px;top:0;
-                                background:white;padding:20px;width:1100px;
-                                font-family:'Arial',sans-serif;">
-
+            <div id="@batchId" dir="rtl" style="position:fixed;left:-9999px;top:0;background:white;padding:20px;width:1100px;font-family:'Arial',sans-serif;">
                 <div style="text-align:left;margin-top:10px;font-size:.7rem;color:#666;">
                     الملحق 06
                 </div>
@@ -241,14 +228,12 @@
                     <div style="font-weight:bold;">وزارة المالية — المديرية العامة للضرائب</div>
                 </div>
 
-                <div style="display:flex;justify-content:space-between;
-                                    margin-bottom:6px;font-size:.85rem;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:.85rem;">
                     <div>مديرية الضرائب لولاية @org.Diraya</div>
                     <div>قباضة الضرائب لـ: @org.Qabada</div>
                 </div>
 
-                <div style="text-align:center;font-weight:bold;border:2px solid black;
-                                    padding:8px;margin-bottom:16px;">
+                <div style="text-align:center;font-weight:bold;border:2px solid black;padding:8px;margin-bottom:16px;">
                     الجدول الإسمي الجماعي للتصريحات بالاكتتاب<br />
                     في إجراء تطهير الديون الجبائية<br />
                     <span style="font-size:.85rem;">
@@ -277,7 +262,7 @@
                             var reduction = Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero);
                             <tr style="border-bottom:1px solid #ccc;">
                                 <td style="@td;">@d.Number</td>
-                                <td style="@td;text-align:right;">@d.RedevableInfo.FullName</td>
+                                <td style="@td;text-align:right;">@d.RedevableInfo?.FullName</td>
                                 <td style="@td;">@Fmt(d.MontantTotal)</td>
                                 <td style="@td;">@Fmt(d.MontantRestant)</td>
                                 <td style="@td;">@Fmt(d.PA)</td>
@@ -295,31 +280,30 @@
                             <td style="@td;">@Fmt(batchList.Sum(d => d.PA))</td>
                             <td style="@td;">@Fmt(batchList.Sum(d => d.PR))</td>
                             <td style="@td;">
-                                @Fmt(batchList.Sum(d =>
-                                Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero)))
-                    </td>
-                    <td colspan="3" style="@td;"></td>
-                </tr>
-            </tbody>
-        </table>
+                                @Fmt(batchList.Sum(d => Math.Round(d.Droit * 0.30m, 0, MidpointRounding.AwayFromZero)))
+                            </td>
+                            <td colspan="3" style="@td;"></td>
+                        </tr>
+                    </tbody>
+                </table>
 
-        <div style="font-size:.72rem;margin-top:8px;">
-            (*) رقم الترتيب الواجب تسجيله في التصريح بالاكتتاب<br />
-            (**) طريقة تسوية الدين: كليا (ك) أو على أقساط (ق)
-        </div>
+                <div style="font-size:.72rem;margin-top:8px;">
+                    (*) رقم الترتيب الواجب تسجيله في التصريح بالاكتتاب<br />
+                    (**) طريقة تسوية الدين: كليا (ك) أو على أقساط (ق)
+                </div>
 
-        <div style="display:flex;justify-content:space-between;margin-top:30px;font-size:.82rem;">
-            <div>
-                حررت بـ: @org.Qabada &nbsp;&nbsp;
-                في: @grp.First().Annex6SentAt!.Value.ToString("yyyy/MM/dd")
+                <div style="display:flex;justify-content:space-between;margin-top:30px;font-size:.82rem;">
+                    <div>
+                        حررت بـ: @org.Qabada &nbsp;&nbsp;
+                        في: @grp.First().Annex6SentAt!.Value.ToString("yyyy/MM/dd")
+                    </div>
+                    <div style="text-align:center;">
+                        قابض الضرائب:<br /><br /><br />
+                    </div>
+                </div>
             </div>
-            <div style="text-align:center;">
-                قابض الضرائب:<br /><br /><br />
-            </div>
-        </div>
-    </div>
 
-        batchIndex++;
+            batchIndex++;
         }
     </div>
 }
@@ -360,7 +344,6 @@
         });
 
         const COL = 10;
-
         const darkFill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF222222' } };
         const grayFill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F0F0' } };
         const whiteFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
@@ -404,7 +387,6 @@
         ];
 
         let r = 1;
-
         ws.getRow(r).height = 14;
         mergeAndStyle(r, 1, COL, 'الملحق 06', fontSmall, whiteFill, left);
         r++;
@@ -495,7 +477,7 @@
         ws.getRow(r).height = 10; r++;
 
         ws.getRow(r).height = 16;
-        mergeAndStyle(r, 1, 6, 'حررت بـ: ' + (meta.qabada || '') + '   في: ' + (meta.date || ''), fontBlack, whiteFill, right);
+        mergeAndStyle(r, 1, 6, 'حررت بـ: ' + (meta.qabada || '') + '    في: ' + (meta.date || ''), fontBlack, whiteFill, right);
         mergeAndStyle(r, 7, COL, 'قابض الضرائب:', fontBlack, whiteFill, center);
         r++;
 
@@ -508,6 +490,112 @@
         a.href = url; a.download = filename + '.xlsx'; a.click();
         URL.revokeObjectURL(url);
     };
+
+    // ══ DETAILED EXCEL EXPORT (NO HEADER / DIRECT TABLE START) ═══════════════
+    window.exportAnnex6ExcelDetailed = async (rows, filename) => {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'ART122';
+        wb.created = new Date();
+
+        const ws = wb.addWorksheet('التفصيلي', {
+            views: [{ rightToLeft: true }]
+        });
+
+        const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+        const thinBorder = {
+            top:    { style: 'thin', color: { argb: 'FF000000' } },
+            left:   { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right:  { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        const fontHeader = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF000000' } };
+        const fontData   = { name: 'Arial', size: 9, bold: false, color: { argb: 'FF000000' } };
+        const center     = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        const right      = { horizontal: 'right', vertical: 'middle', wrapText: true };
+
+        ws.columns = [
+            { width: 8 },   // A: رقم
+            { width: 28 },  // B: الإسم و اللقب
+            { width: 25 },  // C: النشاط
+            { width: 25 },  // D: العنوان
+            { width: 16 },  // E: المصلحة
+            { width: 14 },  // F: رقم التصريح
+            { width: 14 },  // G: تاريخ التصريح
+            { width: 22 },  // H: المبلغ الإجمالي للديون
+            { width: 10 },  // I: السنة
+            { width: 16 },  // J: رقم الجدول
+            { width: 14 },  // K: نوع الضريبة
+            { width: 18 },  // L: الحقوق البسيطة
+            { width: 16 },  // M: عقوبات الوعاء
+            { width: 16 },  // N: عقوبات التحصيل
+            { width: 20 },  // O: 30% من الحقوق البسيطة
+            { width: 22 }   // P: مجموع عقوبات التأخير
+        ];
+
+        // Row 1: Direct Column Headers
+        const headers = [
+            'رقم',
+            'الإسم و اللقب',
+            'النشاط',
+            'العنوان',
+            'المصلحة',
+            'رقم التصريح',
+            'تاريخ التصريح',
+            'المبلغ الإجمالي للديون',
+            'السنة',
+            'رقم الجدول',
+            'نوع الضريبة',
+            'الحقوق البسيطة',
+            'عقوبات الوعاء',
+            'عقوبات التحصيل',
+            '30% من الحقوق البسيطة',
+            'مجموع عقوبات التأخير'
+        ];
+
+        ws.getRow(1).height = 26;
+        headers.forEach((h, colIndex) => {
+            const cell = ws.getCell(1, colIndex + 1);
+            cell.value = h;
+            cell.font = fontHeader;
+            cell.fill = headerFill;
+            cell.alignment = center;
+            cell.border = thinBorder;
+        });
+
+        // Data Rows starting from Row 2
+        rows.forEach((row, rowIndex) => {
+            const r = rowIndex + 2;
+            ws.getRow(r).height = 20;
+            row.forEach((val, colIndex) => {
+                const cell = ws.getCell(r, colIndex + 1);
+                cell.value = val;
+                cell.font = fontData;
+                cell.border = thinBorder;
+
+                // Numeric formatting & alignment matching screenshot
+                if ([1, 2, 3, 4].includes(colIndex)) {
+                    cell.alignment = right;
+                } else {
+                    cell.alignment = center;
+                }
+
+                // Currency / Number formatting for monetary columns
+                if ([7, 11, 12, 13, 14, 15].includes(colIndex) && typeof val === 'number') {
+                    cell.numFmt = '#,##0.00';
+                }
+            });
+        });
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob   = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url    = URL.createObjectURL(blob);
+        const a      = document.createElement('a');
+        a.href = url;
+        a.download = (filename || 'degrevement122_detail') + '.xlsx';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
 </script>
 
 @code {
@@ -517,6 +605,7 @@
 
     bool exporting = false;
     bool exportingExcel = false;
+    bool exportingExcelDetailed = false;
     bool sending = false;
     string successMsg = string.Empty;
 
@@ -593,6 +682,21 @@
         exportingExcel = false;
     }
 
+    async Task ExportExcelDetailed()
+    {
+        exportingExcelDetailed = true;
+        StateHasChanged();
+
+        var detailedItems = await DeclarationService.GetPendingAnnex6DetailleAsync();
+        if (detailedItems?.Any() == true)
+        {
+            var rows = BuildExcelDetailedDtoRows(detailedItems);
+            await JS.InvokeVoidAsync("exportAnnex6ExcelDetailed", rows, $"annex6_art122_detail_{DateTime.Today:yyyy-MM-dd}");
+        }
+
+        exportingExcelDetailed = false;
+    }
+
     async Task ExportHistoryExcel(List<Declaration> batch, string filename)
     {
         var rows = BuildExcelRows(batch);
@@ -621,11 +725,21 @@
         await JS.InvokeVoidAsync("exportAnnex6Excel", rows, filename, meta);
     }
 
+    async Task ExportHistoryExcelDetailed(int batchNumber)
+    {
+        var detailedItems = await DeclarationService.GetAnnex6DetailleByBatchAsync(batchNumber);
+        if (detailedItems?.Any() == true)
+        {
+            var rows = BuildExcelDetailedDtoRows(detailedItems);
+            await JS.InvokeVoidAsync("exportAnnex6ExcelDetailed", rows, $"degrevement122_dafaa_{batchNumber}");
+        }
+    }
+
     static List<object[]> BuildExcelRows(List<Declaration> list) =>
         list.Select(d => new object[]
         {
             d.Number,
-            d.RedevableInfo.FullName,
+            d.RedevableInfo?.FullName ?? "",
             d.MontantTotal,
             d.MontantRestant,
             d.PA,
@@ -634,6 +748,30 @@
             d.DafaaWahida ? "ك" : "ق",
             "", ""
         }).ToList<object[]>();
+
+    static List<object[]> BuildExcelDetailedDtoRows(List<Annex6DetailleDto> list)
+    {
+        int index = 1;
+        return list.Select(d => new object[]
+        {
+        index++,
+        d.FullName ?? "",
+        d.Activite ?? "",
+        d.Adresse ?? "",
+        d.Moslaha ?? "",
+        d.DeclarationNumber,
+        d.DeclarationDate.ToString("yyyy/MM/dd"),
+        d.MontantTotalDettes,
+        d.YearImpot,
+        d.RoleNumber ?? "",
+        d.NatureImpot ?? "",
+        d.Droit,
+        d.PA,
+        d.PR,
+        d.Droit30,
+        d.TotalPenalites
+        }).ToList<object[]>();
+    }
 
     async Task ExportHistoryPdf(string elementId, string filename)
         => await JS.InvokeVoidAsync("exportAnnex6Pdf", elementId, filename);
