@@ -309,6 +309,8 @@ public class DeclarationService : IDeclarationService
             .ToList();
     }
 
+
+
     public async Task<List<Annex6DetailleDto>> GetAnnex6DetailleByBatchAsync(int batchNumber)
     {
         var appSettings = await _db.AppSettings.FirstOrDefaultAsync();
